@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Distinct launcher name so the two builds can sit side by side. -->
+    <string name="app_name">DictationBox GH</string>
+    <string name="accessibility_service_label">DictationBox Text Injector</string>
+    <string name="accessibility_service_description">Allows DictationBox to inject transcribed text into focused text fields across apps.</string>
+</resources>

@@ -1,0 +1,17 @@
+*.iml
+.gradle
+/local.properties
+/.idea/
+.DS_Store
+/build
+app/build
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# Archived APKs and the public copy
+/releases/
+
+# Firebase config for the play flavor
+google-services.json

@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.className = 'js';</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DictationBox</title>
+<meta name="description" content="DictationBox: a floating mic for Android. Speak English, Hindi or a mix over any app, switching languages seamlessly, and paste, or auto-type, your words.">
+<meta property="og:title" content="DictationBox — better than a keyboard">
+<meta property="og:description" content="A floating mic over every app. Seamless switching between English and Hinglish. Your own free Gemini key, no servers of ours.">
+<meta property="og:image" content="screenshots/01-home-signature.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234E5B3B'/%3E%3Crect x='25' y='14' width='14' height='24' rx='7' fill='%23F3ECE0'/%3E%3Cpath d='M19 32c0 8 6 13 13 13s13-5 13-13' stroke='%23F3ECE0' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 45v6' stroke='%23F3ECE0' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* The four app editions, same colours as the app (ui/theme/Color.kt). Only the first screen follows the one picked;
+     the sections below alternate Light and Signature. */
+  :root, [data-edition="signature"] {
+    --bg: #F3ECE0; --bg-2: #EBE1CF; --card: #FBF7F0; --ink: #2E3326; --ink-2: #6F705F;
+    --accent: #4E5B3B; --accent-2: #3E4A2F; --on-accent: #F1E9DC;
+    --rim: rgba(62, 74, 47, 0.14); --tag: #A2593F; --soft: #E8DFCE;
+    --shadow: 0 10px 30px rgba(46, 51, 38, 0.10);
+    color-scheme: light;
+  }
+  [data-edition="pink"] {
+    --bg: #FADCE6; --bg-2: #F6C8D7; --card: #FCEAF0; --ink: #5E1A38; --ink-2: #9A5470;
+    --accent: #B23A6F; --accent-2: #8E2552; --on-accent: #FFF1F5;
+    --rim: rgba(168, 48, 95, 0.18); --tag: #8E2552; --soft: #FFF4F7;
+    --shadow: 0 10px 30px rgba(94, 26, 56, 0.12);
+    color-scheme: light;
+  }
+  [data-edition="light"] {
+    --bg: #F6F2EC; --bg-2: #E9E2D8; --card: rgba(255, 255, 255, 0.72); --ink: #211C16; --ink-2: #6E665A;
+    --accent: #8F6B3A; --accent-2: #6E4F27; --on-accent: #FFF8EC;
+    --rim: rgba(33, 28, 22, 0.10); --tag: #A2593F; --soft: rgba(255, 255, 255, 0.9);
+    --shadow: 0 10px 30px rgba(33, 28, 22, 0.08);
+    color-scheme: light;
+  }
+  [data-edition="dark"] {
+    --bg: #1A1D2B; --bg-2: #07080C; --card: rgba(255, 255, 255, 0.07); --ink: #F4F4F8; --ink-2: #A7A9B8;
+    --accent: #8C7BD9; --accent-2: #7A69C7; --on-accent: #FFFFFF;
+    --rim: rgba(255, 255, 255, 0.16); --tag: #CFC6FF; --soft: rgba(255, 255, 255, 0.10);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.08; margin: 0; letter-spacing: -.01em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; width: 100%; }
+  .eyebrow { letter-spacing: .22em; text-transform: uppercase; font-size: 12px; color: var(--ink-2); }
+
+  header { position: fixed; inset: 0 0 auto 0; z-index: 10; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--rim); }
+  header .wrap { display: flex; justify-content: space-between; align-items: center; height: 58px; gap: 16px; }
+  .wordmark { white-space: nowrap; }
+  .wordmark { font-size: 15px; letter-spacing: .32em; font-weight: 600; text-decoration: none; color: var(--ink); }
+
+  /* Section links in the floating top bar; the one being read is filled in */
+  .topnav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; position: relative; }
+  .topnav::-webkit-scrollbar { display: none; }
+  .topnav a { flex: none; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; text-decoration: none; color: var(--ink-2); transition: background-color .2s, color .2s; }
+  .topnav a:hover { color: var(--ink); }
+  .topnav a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .topnav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .menu { position: absolute; top: 100%; width: 280px; padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--rim); box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+  .menu[hidden] { display: none; }
+  header .menu { background: #fff; }
+  .menu a { display: block; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: #211C16; line-height: 1.35; }
+  .menu a:hover, .menu a:focus-visible, .menu a[aria-current] { background: var(--soft); outline: none; }
+  .menu b { display: block; font-size: 14px; }
+  .menu span { display: block; font-size: 12px; color: #6F705F; }
+
+  /* Hero extras */
+  .aside { font: italic 500 17px/1.35 Fraunces, Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--tag); }
+  .hero .aside { display: block; margin-top: 4px; }
+  .highlights { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .highlights li { display: flex; align-items: center; gap: 8px; border: 1px solid var(--rim); background: var(--card); padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  .mini { flex: none; width: 13px; height: 24px; border-radius: 9px; background: var(--accent); position: relative; }
+  .mini::before { content: ""; position: absolute; left: 3px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--on-accent); }
+  .corner { position: absolute; right: 3.5cqw; bottom: 15cqh; width: 15cqw; height: 18cqw; border-radius: 99px; background: var(--accent); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 8px 20px rgba(0,0,0,.35); display: grid; justify-items: center; align-content: start; padding-top: 3cqw; pointer-events: none; animation: bob 3.2s ease-in-out infinite; }
+  .corner svg { width: 11cqw; height: 11cqw; border-radius: 50%; padding: 2cqw; background: rgba(0,0,0,.22); fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; }
+  @keyframes bob { 50% { translate: 0 -2.5cqh; } }
+
+  /* Tapping that highlight lights up the button on the phone and dims everything around it */
+  .highlights li.tap { padding: 0; border-color: var(--accent); }
+  .highlights li.tap button { all: unset; display: flex; align-items: center; gap: 8px; padding: inherit; border-radius: inherit; cursor: pointer; }
+  .highlights li.tap button { padding: 7px 14px; }
+  .highlights li.tap button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .corner.glow { z-index: 2; animation: glow 1s ease-in-out 3; box-shadow: 0 0 0 3px #fff, 0 0 18px 8px #FFD24A, 0 0 0 100vmax rgba(0,0,0,.5); }
+  @keyframes glow {
+    0%, 100% { scale: 1; box-shadow: 0 0 0 3px #fff, 0 0 18px 8px #FFD24A, 0 0 0 100vmax rgba(0,0,0,.5); }
+    50% { scale: 1.18; box-shadow: 0 0 0 4px #fff, 0 0 34px 18px #FFD24A, 0 0 0 100vmax rgba(0,0,0,.5); }
+  }
+
+  /* What Hinglish means */
+  .example { border: 1px solid var(--rim); background: var(--card); border-radius: 18px; padding: 16px 18px; max-width: 440px; text-align: left; box-shadow: var(--shadow); }
+  .example h3 { font-size: 19px; margin-bottom: 8px; }
+  .example dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-items: baseline; }
+  .example dl + dl { border-top: 1px solid var(--rim); margin-top: 10px; padding-top: 10px; }
+  .example dt { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .example dd { margin: 0; }
+  .example dd.not { color: var(--ink-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--tag) 60%, transparent); }
+  .example dd.yes { font-weight: 600; }
+  .why p { margin: 0; font-size: 15px; color: var(--ink-2); }
+
+  /* One feature per screen */
+  .page { min-height: 100vh; min-height: 100svh; scroll-snap-align: start; display: flex; align-items: center; padding: 82px 0 40px; background: var(--bg); }
+  .page, .tail, footer, header { color: var(--ink); }
+  .page[data-edition="signature"] { background: var(--bg-2); }
+  .page[data-edition="light"], .tail[data-edition="light"] { background: #FBF9F5; }
+  .tail[data-edition="signature"] { background: var(--bg-2); }
+  .page.hero[data-edition] { background: var(--bg); transition: background-color .6s; }
+  footer { background: var(--bg-2); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .split.flip > .copy { order: 2; }
+  .copy h1 { font-size: clamp(34px, 4.4vw, 64px); margin: 14px 0 18px; }
+  .copy h2, .center h2 { font-size: clamp(38px, 5.8vw, 70px); margin: 12px 0 16px; }
+  .copy p.lead, .center p.lead { font-size: clamp(17px, 1.6vw, 21px); color: var(--ink-2); max-width: 34ch; margin: 0 0 24px; }
+  .visual { justify-self: center; display: grid; justify-items: center; gap: 12px; }
+  .center { text-align: center; }
+  .center p.lead { margin-left: auto; margin-right: auto; max-width: 46ch; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
+  .chip { border: 1px solid var(--rim); background: var(--card); padding: 5px 12px; border-radius: 999px; font-size: 13px; color: var(--ink-2); }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
+  .btn.primary:hover { background: var(--accent-2); }
+  .btn.ghost { border-color: var(--rim); color: var(--ink); background: var(--card); }
+  .small, .note { font-size: 13px; color: var(--ink-2); margin: 12px 0 0; }
+
+  /* Phones */
+  .phone { --h: min(68vh, 640px); height: var(--h); height: min(68svh, 640px); aspect-ratio: 560 / 1190; border-radius: 13% / 6.2%; padding: 9px; background: #111; box-shadow: 0 30px 60px rgba(0,0,0,.25); position: relative; flex: none; }
+  .screen { position: relative; height: 100%; width: 100%; overflow: hidden; border-radius: 10.5% / 5%; background: #fcfcfc; container-type: size; }
+  .screen video { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+  .play { all: unset; position: absolute; left: 50%; bottom: 8cqh; translate: -50% 0; width: 46px; height: 46px; border-radius: 50%; cursor: pointer; background: rgba(20,20,20,.62); box-shadow: 0 6px 18px rgba(0,0,0,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: transform .2s; }
+  .play:hover { transform: scale(1.1); }
+  .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .play::before { content: ""; position: absolute; left: 18px; top: 14px; border: 9px solid transparent; border-left: 14px solid #fff; border-right: 0; }
+  .play.playing::before { left: 16px; top: 15px; width: 4px; height: 16px; border: 0; border-left: 4px solid #fff; border-right: 4px solid #fff; }
+
+  /* Hero: editions */
+  .row { display: flex; align-items: center; gap: 14px; }
+  #screen { touch-action: pan-y; cursor: grab; background: var(--bg); }
+  #track { display: grid; height: 100%; }
+  #track img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+  #track img.on { opacity: 1; }
+  .arrow { all: unset; display: flex; cursor: pointer; width: 42px; height: 42px; border-radius: 50%; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--rim); box-shadow: var(--shadow); font-size: 24px; line-height: 1; color: var(--ink); }
+  .arrow:focus-visible, .dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .dots { display: flex; gap: 10px; }
+  .dot { all: unset; cursor: pointer; width: 9px; height: 9px; border-radius: 9px; background: var(--ink-2); opacity: .35; transition: width .25s, opacity .25s; }
+  .dot[aria-pressed="true"] { width: 26px; opacity: 1; background: var(--accent); }
+  .ed { font: 600 18px Fraunces, Georgia, serif; }
+
+  /* The floating bubble, in the four app colours (ui/theme/Color.kt) */
+  .pill { --top: #5A6845; --bot: #4E5B3B; --text: #F1E9DC; --sub: #C9C7B1; --chip: #3E4A2F; --rec: #A8483F; --busy: #B8892E;
+    width: 78px; border-radius: 999px; padding: 8px 6px 18px; display: grid; justify-items: center; gap: 8px; color: var(--text);
+    background: linear-gradient(var(--top), var(--bot)); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+  .pill.pink { --top: #C24A7C; --bot: #A8305F; --text: #FFF1F5; --sub: #F2BFD2; --chip: #8E2552; --rec: #D6453D; --busy: #E0A030; }
+  .pill.light { --top: #FFFFFF; --bot: #F2EDE6; --text: #211C16; --sub: #6E665A; --chip: #8F6B3A; --rec: #C4574B; --busy: #C89B3C; border-color: #fff; }
+  .pill.dark { --top: #3A3D4F; --bot: #1E2030; --text: #F4F4F8; --sub: #A7A9B8; --chip: #8C7BD9; --rec: #F2584A; --busy: #FFB020; }
+  .pill i { width: 52px; height: 52px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-style: normal; }
+  .pill i svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+  .pill b { font: 600 11px/1.2 Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .pill small { font-size: 9px; color: var(--sub); }
+  .lineup { display: flex; justify-content: center; align-items: flex-end; gap: clamp(14px, 6vw, 72px); margin: 34px 0 14px; }
+  .lineup figure { margin: 0; display: grid; justify-items: center; gap: 14px; }
+  .lineup .pill { transform: scale(1.15); margin: 10px 0; min-height: 138px; align-content: start; }
+  .lineup figcaption { font-size: 13px; color: var(--ink-2); text-align: center; }
+  .in .lineup figure:nth-child(2) { animation-delay: .5s; }
+  .in .lineup figure:nth-child(3) { animation-delay: 1s; }
+  .in .lineup figure:nth-child(4) { animation-delay: 1.5s; }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+
+  /* Idle it is a small capsule; tapped, it grows and counts the seconds */
+  .pill.idle { padding: 14px 6px; gap: 0; }
+  .pill.idle b, .pill.idle small { display: none; }
+  .lineup .pill { grid-template-columns: 100%; width: 66px; padding: 10px 6px 18px; gap: 0; overflow: hidden; height: 66px; min-height: 0; transform: none; align-content: start; }
+  .lineup .pill i { width: 44px; height: 44px; position: relative; }
+  .lineup .pill i svg { width: 25px; height: 25px; }
+  .lineup .pill i::after { content: ""; left: calc(50% - 7.5px); top: calc(50% - 7.5px); position: absolute; width: 15px; height: 15px; border-radius: 3px; background: #fff; opacity: 0; }
+  .lineup .pill b, .lineup .pill small { opacity: 0; margin-top: 9px; white-space: nowrap; }
+  .lineup .pill small { margin-top: 3px; }
+  .lineup figure { min-height: 190px; align-content: end; }
+  .in .lineup .pill { animation: grow 5s ease-in-out infinite; }
+  .in .lineup .pill b, .in .lineup .pill small { animation: show 5s ease-in-out infinite; }
+  .in .lineup .pill i { animation: rec 5s ease-in-out infinite; }
+  .in .lineup .pill i svg { animation: hideicon 5s ease-in-out infinite; }
+  .in .lineup .pill i::after { animation: show 5s ease-in-out infinite; }
+  @keyframes grow { 0%, 35%, 100% { height: 66px; } 45%, 90% { height: 146px; } }
+  @keyframes show { 0%, 38%, 96%, 100% { opacity: 0; } 48%, 88% { opacity: 1; } }
+  @keyframes hideicon { 0%, 38%, 96%, 100% { opacity: 1; } 44%, 90% { opacity: 0; } }
+  @keyframes rec { 0%, 38%, 96%, 100% { background: var(--chip); } 44%, 90% { background: var(--rec); } }
+
+  .split .lineup { justify-content: flex-start; gap: 18px; margin: 0; }
+  .split .lineup figure { min-height: 140px; gap: 8px; }
+  .split .lineup figcaption { font-size: 11px; }
+  .split .lineup .pill { width: 48px; height: 50px; padding: 8px 5px; }
+  .split .lineup .pill i { width: 32px; height: 32px; }
+  .split .lineup .pill i svg { width: 19px; height: 19px; }
+  .split .lineup .pill b { margin-top: 7px; font-size: 10px; }
+  .split .lineup .pill small { font-size: 7px; }
+  .in .split .lineup .pill, .in.page .split .lineup .pill { animation-name: grow-small; }
+  @keyframes grow-small { 0%, 35%, 100% { height: 50px; } 45%, 90% { height: 108px; } }
+
+  /* Illustration: double-tap screenshot (6s loop) */
+  .shot-content { position: absolute; inset: 0; padding: 14cqh 8cqw; color: #222; background: #fcfcfc; }
+  .ticket { border-radius: 18px; padding: 18px; background: linear-gradient(135deg, #243B55, #3F6E8C); color: #fff; }
+  .ticket b { display: block; font: 600 clamp(18px, 9cqw, 28px) Fraunces, Georgia, serif; }
+  .ticket span { font-size: 13px; opacity: .8; }
+  .bar { height: 10px; border-radius: 6px; background: #E6E6E6; margin-top: 14px; }
+  .floating { position: absolute; right: 8px; top: 54%; transform-origin: right center; scale: .85; }
+  .ripple { position: absolute; right: 26px; top: calc(54% + 14px); width: 52px; height: 52px; border-radius: 50%; border: 3px solid #4E5B3B; opacity: 0; }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .thumb { position: absolute; left: 6cqw; bottom: 5cqh; width: 32cqw; aspect-ratio: 9 / 16; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,.3); background: linear-gradient(#fcfcfc 22%, #2F5471 22% 48%, #fcfcfc 48%); opacity: 0; }
+  .in .ripple.one { animation: tap1 6s infinite; }
+  .in .ripple.two { animation: tap2 6s infinite; }
+  .in .shot .floating { animation: hide 6s infinite; }
+  .in .flash { animation: flash 6s infinite; }
+  .in .thumb { animation: thumb 6s infinite; }
+  @keyframes tap1 { 0%, 14% { opacity: 0; transform: scale(.4); } 17% { opacity: .9; } 25%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes tap2 { 0%, 21% { opacity: 0; transform: scale(.4); } 24% { opacity: .9; } 32%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes hide { 0%, 32% { opacity: 1; } 36%, 52% { opacity: 0; } 58%, 100% { opacity: 1; } }
+  @keyframes flash { 0%, 41% { opacity: 0; } 43% { opacity: .95; } 50%, 100% { opacity: 0; } }
+  @keyframes thumb { 0%, 46% { opacity: 0; transform: scale(2.4) translate(20%, -20%); } 56%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+
+  /* Illustration: retry a failed recording (9s loop) */
+  .history { position: absolute; inset: 0; padding: 9cqh 7cqw; background: var(--bg); color: var(--ink); }
+  .history h3 { font-size: 26px; margin-bottom: 16px; }
+  .offline { display: inline-block; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: #A8483F; color: #fff; margin-bottom: 14px; }
+  .rec { position: relative; border: 1px solid var(--rim); background: var(--card); border-radius: 16px; padding: 14px; font-size: 13px; min-height: 128px; }
+  .rec .before, .rec .after { position: absolute; inset: 14px; }
+  .rec .after { opacity: 0; }
+  .rec small { display: block; color: var(--ink-2); }
+  .retry { display: inline-block; margin-top: 10px; padding: 7px 16px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .online { background: #4F7A4A; position: absolute; opacity: 0; left: 7cqw; }
+  .in .history .offline.first { animation: gone 9s infinite; }
+  .in .history .online { animation: come 9s infinite; }
+  .in .retry { animation: press 9s infinite; }
+  .in .rec .before { animation: gone2 9s infinite; }
+  .in .rec .after { animation: come2 9s infinite; }
+  @keyframes gone { 0%, 36% { opacity: 1; } 40%, 94% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes come { 0%, 36% { opacity: 0; } 40%, 94% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes press { 0%, 52% { transform: none; filter: none; } 55% { transform: scale(.9); filter: brightness(1.3); } 59%, 100% { transform: none; } }
+  @keyframes gone2 { 0%, 60% { opacity: 1; } 64%, 94% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes come2 { 0%, 62% { opacity: 0; } 68%, 94% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* Try it now */
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; }
+  .steps li { counter-increment: s; position: relative; background: var(--card); border: 1px solid var(--rim); border-radius: 20px; padding: 20px 20px 20px 66px; color: var(--ink-2); font-size: 15px; }
+  .steps li::before { content: counter(s); position: absolute; left: 20px; top: 20px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .steps h3 { font-size: 20px; color: var(--ink); margin-bottom: 4px; }
+  .steps b { color: var(--ink); }
+  .steps .need { display: block; margin: 10px 0 0; padding: 9px 12px; border: 1px dashed var(--rim); border-radius: 12px; font-size: 13.5px; }
+  .steps .btn { margin-top: 10px; padding: 9px 16px; font-size: 14px; }
+  .steps li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* Privacy, share, footer */
+  .tail { padding: 80px 0; scroll-snap-align: start; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: var(--card); border: 1px solid var(--rim); border-radius: 20px; padding: 24px; }
+  .panel h3 { font-size: 24px; margin-top: 8px; }
+  .panel ul { margin: 10px 0 0; padding-left: 18px; color: var(--ink-2); }
+  .panel li { margin: 6px 0; }
+  .share { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; margin-top: 64px; }
+  .share h2 { font-size: 36px; margin: 8px 0 6px; }
+  .qr { background: #fff; padding: 14px; border-radius: 18px; border: 1px solid var(--rim); width: 220px; height: 220px; display: grid; place-items: center; color: #333; text-align: center; }
+  .qr img { width: 192px; height: 192px; image-rendering: pixelated; }
+  .url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; background: var(--card); border: 1px solid var(--rim); border-radius: 10px; padding: 10px 12px; word-break: break-all; margin: 12px 0; }
+  footer { padding: 32px 0 60px; color: var(--ink-2); font-size: 14px; border-top: 1px solid var(--rim); }
+
+  /* Reveal on scroll */
+  .js .rv { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,.8,.24,1); }
+  .js .rv.late { transition-delay: .18s; }
+  .js .in .rv { opacity: 1; transform: none; }
+
+  @media (min-width: 821px) and (max-width: 1000px) {
+    header .wrap { flex-direction: column; align-items: stretch; justify-content: center; height: 92px; gap: 8px; }
+    .page { padding-top: 108px; }
+  }
+  @media (min-width: 821px) and (max-width: 1100px) {
+    .hero .split { grid-template-columns: 1.35fr .65fr; gap: 16px; }
+    .hero .phone { height: min(54svh, 480px); }
+    .hero .arrow { width: 30px; height: 30px; }
+    .hero .row { gap: 6px; }
+  }
+  @media (max-width: 820px) {
+    header .wrap { flex-direction: column; align-items: stretch; justify-content: center; height: 92px; gap: 8px; padding: 0 12px; }
+    .wordmark { padding-left: 6px; }
+    .lineup { gap: 8px; }
+    .split .lineup { justify-content: center; gap: 12px; }
+    .split .lineup figure { min-height: 124px; }
+    .page#talk .phone { height: min(44svh, 420px); }
+    /* heading, then the phone, then the words and colours */
+    #talk .split { gap: 12px; justify-items: center; }
+    #talk .copy { display: contents; }
+    #talk .copy > .eyebrow, #talk .copy > h2 { order: 0; margin: 0; }
+    #talk .visual { order: 1; }
+    #talk .copy > .lead, #talk .copy > .lineup, #talk .copy > .small { order: 2; margin-bottom: 0; }
+    .highlights { justify-content: center; gap: 6px; margin-bottom: 12px; }
+    .highlights li { font-size: 11px; padding: 3px 9px; text-align: left; }
+    .highlights li.tap { padding: 0; }
+    .highlights li.tap button { padding: 3px 9px; }
+    .hero .lead { display: none; }
+    .aside { font-size: 15px; }
+    .example { margin: 0 auto; padding: 10px 14px; font-size: 14px; line-height: 1.4; }
+    .example h3 { font-size: 16px; margin-bottom: 4px; }
+    .page { padding: 108px 0 32px; }
+    .split { grid-template-columns: 1fr; gap: 26px; text-align: center; }
+    .split.flip > .copy { order: 0; }
+    .copy p.lead { margin-left: auto; margin-right: auto; }
+    .chips, .cta { justify-content: center; }
+    .phone { height: min(50svh, 480px); }
+    .page.hero .phone { height: min(40svh, 400px); }
+    .copy h1 { font-size: 27px; margin: 6px 0 10px; }
+    .hero .btn { padding: 8px 14px; font-size: 13px; }
+    .hero .cta { gap: 8px; }
+    .copy h2 { font-size: 34px; margin: 8px 0 10px; }
+    .copy p.lead { font-size: 16px; margin-bottom: 14px; }
+    .split { gap: 16px; }
+    .page.hero .small { display: none; }
+    .btn { padding: 10px 18px; font-size: 14px; }
+    .arrow { width: 34px; height: 34px; }
+    .steps, .two { grid-template-columns: 1fr; }
+    .share { grid-template-columns: 1fr; justify-items: start; }
+    .pill { width: 64px; }
+    .pill i { width: 44px; height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; scroll-snap-type: none; }
+    .js .rv { opacity: 1; transform: none; transition: none; }
+    .in *, .corner, .corner.glow { animation: none !important; }
+    .rec .after { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header data-edition="signature">
+  <div class="wrap">
+    <a class="wordmark" href="#top">DICTATIONBOX</a>
+    <nav class="topnav" aria-label="Sections"><a href="#top">Home</a><a href="#languages">Language</a><a href="#talk">Dictate</a><a href="#retry" id="extras" aria-haspopup="true" aria-expanded="false">Extras <span aria-hidden="true">&#9662;</span></a><a href="#try">Download</a><a href="#privacy">Privacy</a></nav>
+    </div>
+  <div class="menu" id="extras-menu" hidden>
+    <a href="#retry"><b>Never lose a recording</b><span>No signal? Retry it later.</span></a>
+    <a href="#screenshot"><b>Double-tap screenshot</b><span>The button stays out of the picture.</span></a>
+  </div>
+</header>
+
+<main>
+  <section class="page hero" id="top" data-edition="signature">
+    <div class="wrap split">
+      <div class="copy">
+        <div class="eyebrow rv">Voice to text · Open auditable code <em class="aside">(you can ask your AI to also review it)</em></div>
+        <h1 class="rv">Better than<br>a keyboard.</h1>
+        <p class="lead rv late">A small floating mic over every app. Tap it, talk, and your words land where you were typing.</p>
+        <ul class="highlights rv late">
+          <li>Seamless English &#8596; Hinglish</li>
+          <li class="tap"><button type="button" id="find-button" title="Show it on the phone"><i class="mini" aria-hidden="true"></i>Floating button, always in the corner</button></li>
+          <li>No DictationBox account</li>
+        </ul>
+        <div class="cta rv late">
+          <a class="btn primary" data-download href="#try">Download for Android</a>
+          <a class="btn ghost" href="#talk">See it work</a>
+        </div>
+        <p class="small rv late">Free · Android 8 or newer · Uses your own free Google Gemini key</p>
+      </div>
+      <div class="visual rv late">
+        <div class="row">
+          <button type="button" class="arrow" data-step="-1" aria-label="Previous edition">&#8249;</button>
+          <div class="phone"><div class="screen" id="screen"><div id="track"><img src="screenshots/01-home-signature.jpg" alt="DictationBox home screen, Signature edition"><img src="screenshots/02-home-pink-signature.jpg" alt="DictationBox home screen, Pink Signature edition"><img src="screenshots/03-home-light.jpg" alt="DictationBox home screen, Light edition"><img src="screenshots/04-home-dark.jpg" alt="DictationBox home screen, Dark edition"></div><span class="corner" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span></div></div>
+          <button type="button" class="arrow" data-step="1" aria-label="Next edition">&#8250;</button>
+        </div>
+        <div class="dots"><button type="button" class="dot" data-pick="signature" aria-label="Signature"></button><button type="button" class="dot" data-pick="pink" aria-label="Pink Signature"></button><button type="button" class="dot" data-pick="light" aria-label="Light"></button><button type="button" class="dot" data-pick="dark" aria-label="Dark"></button></div>
+        <div class="ed" id="ed-name"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="languages" data-edition="light">
+    <div class="wrap split">
+      <div class="copy">
+        <div class="eyebrow rv">English and Hinglish</div>
+        <h2 class="rv">Switch languages.<br>Seamlessly.</h2>
+        <p class="lead rv late">Move between English and Hindi, even mid-sentence. Just talk. Hindi comes out in Roman script, the way you type in a chat.</p>
+        <div class="example rv late">
+          <h3>That's Hinglish</h3>
+          <dl><dt>Not this</dt><dd class="not" lang="hi">कल सुबह मुझे ऑफिस जल्दी जाना है।</dd><dt>You get</dt><dd class="yes">Kal subah mujhe office jaldi jaana hai.</dd></dl>
+          <dl><dt>Not this</dt><dd class="not" lang="hi">प्लीज़ मुझे वो प्रेज़ेंटेशन भेज देना।</dd><dt>You get</dt><dd class="yes">Please mujhe wo presentation bhej dena.</dd></dl>
+        </div>
+      </div>
+      <div class="visual rv late"><div class="phone"><div class="screen"><video src="media/hinglish.mp4" poster="media/hinglish.jpg" muted loop autoplay playsinline preload="auto" aria-label="Screen recording: speaking Hindi and getting Hinglish text"></video><button type="button" class="play" aria-label="Play or pause"></button></div></div><p class="note">Real recording of spoken Hindi, silent</p></div>
+    </div>
+  </section>
+
+  <section class="page" id="talk" data-edition="signature">
+    <div class="wrap split flip">
+      <div class="copy">
+        <div class="eyebrow rv">The floating bubble</div>
+        <h2 class="rv">Tap. Talk.<br>Done.</h2>
+        <p class="lead rv late">A short capsule floats over any app. Tap it and it stretches while you talk. Tap again and your words land at your cursor, copied too.</p>
+        <div class="lineup rv late"><figure><div class="pill  "><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><b>3s</b><small>Gemini API</small></div><figcaption>Signature</figcaption></figure><figure><div class="pill pink "><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><b>3s</b><small>Gemini API</small></div><figcaption>Pink Signature</figcaption></figure><figure><div class="pill light "><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><b>3s</b><small>Gemini API</small></div><figcaption>Light</figcaption></figure><figure><div class="pill dark "><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><b>3s</b><small>Gemini API</small></div><figcaption>Dark</figcaption></figure></div>
+        <p class="small rv late">Drag it out of the way, to either edge. It wears the colour of your edition.</p>
+      </div>
+      <div class="visual rv late"><div class="phone"><div class="screen"><video src="media/dictation.mp4" poster="media/dictation.jpg" muted loop autoplay playsinline preload="auto" aria-label="Screen recording: dragging the floating button across the screen, then dictating a message into a note"></video><button type="button" class="play" aria-label="Play or pause"></button></div></div><p class="note">Real recording: move it, then talk. Silent</p></div>
+    </div>
+  </section>
+
+  <section class="page" id="retry" data-edition="light">
+    <div class="wrap split">
+      <div class="copy">
+        <div class="eyebrow rv">Extra · No signal? No problem</div>
+        <h2 class="rv">Never lose<br>a recording.</h2>
+        <p class="lead rv late">If it can't be transcribed, the recording stays on your phone. Retry it from History when you're back online. Kept for up to 14 days.</p>
+      </div>
+      <div class="visual rv late">
+        <div class="phone" role="img" aria-label="Illustration: a saved recording is retried once the phone is back online"><div class="screen">
+          <div class="history">
+            <h3>History</h3>
+            <span class="offline online">Back online</span><span class="offline first">Offline</span>
+            <div class="eyebrow" style="margin-bottom:8px">Needs retry</div>
+            <div class="rec">
+              <div class="before"><b>Today, 18:02</b><small>No connection to Gemini.</small><span class="retry">Retry</span></div>
+              <div class="after"><b>Transcribed</b><small>“Can you send me the file before the call?”</small></div>
+            </div>
+          </div>
+        </div></div>
+        <p class="note">Illustration</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="screenshot" data-edition="signature">
+    <div class="wrap split flip">
+      <div class="copy">
+        <div class="eyebrow rv">Extra · Screenshot</div>
+        <h2 class="rv">Double-tap.<br>Screenshot.</h2>
+        <p class="lead rv late">Tap the bubble twice. It hides itself first, so it isn't in the picture. Off until you switch it on.</p>
+        <div class="example why rv late">
+          <h3>Why we added this</h3>
+          <p>The button floats over everything, so your usual screenshot would catch it too. Don't want it in your picture? We've thought of that: double-tap, and it steps out of the shot, takes it, and comes back.</p>
+        </div>
+      </div>
+      <div class="visual rv late">
+        <div class="phone" role="img" aria-label="Illustration: two taps on the bubble take a screenshot"><div class="screen shot">
+          <div class="shot-content"><div class="ticket"><b>Boarding 18:40</b><span>Gate 12 · Seat 4A</span></div><div class="bar" style="width:90%"></div><div class="bar" style="width:70%"></div><div class="bar" style="width:80%"></div></div>
+          <div class="floating"><div class="pill idle"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><b>Dictate</b><small>Gemini API</small></div></div>
+          <div class="ripple one"></div><div class="ripple two"></div><div class="thumb"></div><div class="flash"></div>
+        </div></div>
+        <p class="note">Illustration</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="try" data-edition="light">
+    <div class="wrap center">
+      <div class="eyebrow rv">About five minutes</div>
+      <h2 class="rv">Download it now.</h2>
+      <p class="lead rv late">It's installed from this download, not the Play Store, so Android asks a couple of extra questions the first time.</p>
+      <ol class="steps rv late">
+        <li><h3>Download the APK</h3>Open the file when it finishes. If Android asks, allow your browser to install apps.<br><a class="btn primary" data-download href="#try">Download for Android</a></li>
+        <li><h3>Get a free Gemini key</h3>Sign in with Google, tap <b>Create API key</b>, and copy it.<span class="need"><b>Disclaimer:</b> you need a Google account for this. We never get your account details.</span><a class="btn ghost" href="https://aistudio.google.com/apikey" rel="noopener">Open Google AI Studio</a></li>
+        <li><h3>Open DictationBox</h3>Follow the short setup. Allow the <b>microphone</b> and <b>display over other apps</b>, which the bubble needs.</li>
+        <li><h3>Paste your key</h3>Go to <b>Settings → API configuration</b>, paste, and save. Tap <b>Test key</b>: it should say the key works.</li>
+        <li><h3>Turn on auto-paste</h3>Enable DictationBox under Android's <b>Accessibility</b> settings. Greyed out? Open <b>App info → ⋮ → Allow restricted settings</b> first.</li>
+        <li><h3>Switch on the bubble</h3>On the Home screen, turn on <b>Floating Bubble</b>. Open any app, tap, and talk.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="tail" id="privacy" data-edition="signature">
+    <div class="wrap">
+      <div class="two">
+        <div class="panel">
+          <div class="eyebrow">Privacy</div>
+          <h3>Your voice, your key, your phone</h3>
+          <ul>
+            <li>Recordings go straight to Google Gemini with <b>your own</b> key, only to turn them into text.</li>
+            <li>DictationBox has no servers. We never see your audio or your words.</li>
+            <li>Recordings are deleted once transcribed. History stays on your phone and isn't backed up.</li>
+            <li>Auto-paste only reads the text box you're typing in, to place your words.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="eyebrow">Licence</div>
+          <h3>Free to use, source you can read</h3>
+          <ul>
+            <li>Free for personal and other non-commercial use.</li>
+            <li>The code is public so you can see exactly what it does.</li>
+            <li>Not allowed: selling it, re-sharing it elsewhere, or publishing changed versions.</li>
+            <li>Full terms: <a id="license-link" href="#">PolyForm Strict License 1.0.0</a>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="share" id="share">
+        <div class="qr" id="qr" aria-label="QR code for this page"></div>
+        <div>
+          <div class="eyebrow">Share</div>
+          <h2>Send it to a friend</h2>
+          <p class="small" style="margin:0">Scan the code with a phone camera, or copy the link.</p>
+          <div class="url" id="page-url"></div>
+          <div class="cta">
+            <button class="btn primary" id="copy" type="button">Copy link</button>
+            <a class="btn ghost" id="qr-download" href="#" download="dictationbox-qr.png">Download QR</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer data-edition="signature">
+  <div class="wrap">© 2026 Himanshu Pawan · DictationBox · <a id="source-link" href="#">Source on GitHub</a></div>
+</footer>
+
+<script>
+  (function () {
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Each screen animates (and plays its video) only while you're looking at it.
+    var pages = document.querySelectorAll('.page');
+    if ('IntersectionObserver' in window) {
+      var seen = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var on = en.intersectionRatio > 0.3;
+          en.target.classList.toggle('in', on);
+          en.target.querySelectorAll('video').forEach(function (v) {
+            if (!on) { delete v.dataset.paused; v.pause(); }            // coming back plays again
+            else if (!still && !v.dataset.paused && v.paused) { var p = v.play(); if (p) p.catch(function () {}); }
+          });
+        });
+      }, { threshold: [0, 0.3, 0.6] });
+      pages.forEach(function (p) { seen.observe(p); });
+    } else {
+      pages.forEach(function (p) { p.classList.add('in'); });
+    }
+
+    document.querySelectorAll('.screen video').forEach(function (v) {
+      var b = v.parentNode.querySelector('.play');
+      v.muted = true; // required for playing without a tap
+      function toggle() {
+        if (v.paused) { delete v.dataset.paused; var p = v.play(); if (p) p.catch(function () {}); }
+        else { v.dataset.paused = '1'; v.pause(); }
+      }
+      b.addEventListener('click', toggle);
+      v.addEventListener('click', toggle);
+      // loop is set, but replay by hand too in case a browser stops at the end anyway
+      v.addEventListener('ended', function () { v.currentTime = 0; var p = v.play(); if (p) p.catch(function () {}); });
+      if (still) { v.removeAttribute('autoplay'); v.pause(); }
+      b.classList.toggle('playing', !v.paused);
+      v.addEventListener('play', function () { b.classList.add('playing'); });
+      v.addEventListener('pause', function () { b.classList.remove('playing'); });
+    });
+
+    // Top bar: highlight the link for the section in view.
+    var sections = Array.prototype.slice.call(document.querySelectorAll('.page, .tail'));
+    var menu = document.getElementById('extras-menu'), nav = document.querySelector('.topnav'), links = nav.querySelectorAll('a'), shown = -1;
+    var current = 0;
+    function mark() {
+      var line = window.innerHeight * 0.45;
+      current = 0;
+      sections.forEach(function (el, k) { if (el.getBoundingClientRect().top <= line) current = k; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = sections.length - 1;
+      var id = sections[current].id, wanted = '#' + (id === 'screenshot' ? 'retry' : id), active = null;
+      links.forEach(function (a) { if (a.getAttribute('href') === wanted) { active = a; a.setAttribute('aria-current', 'true'); } else a.removeAttribute('aria-current'); });
+      menu.querySelectorAll('a').forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      var edition = sections[current].getAttribute('data-edition');
+      document.querySelector('header').setAttribute('data-edition', edition);
+      if (current !== shown && active) { // on narrow screens, keep the highlighted link in view
+        shown = current;
+        var a = active;
+        nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
+      }
+    }
+    window.addEventListener('scroll', mark, { passive: true });
+    window.addEventListener('resize', mark);
+
+    var extras = document.getElementById('extras'), closing = null;
+    function openMenu() {
+      clearTimeout(closing);
+      menu.hidden = false;
+      var left = extras.getBoundingClientRect().left;
+      menu.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+      extras.setAttribute('aria-expanded', 'true');
+    }
+    function closeMenu() { menu.hidden = true; extras.setAttribute('aria-expanded', 'false'); }
+    function closeSoon() { clearTimeout(closing); closing = setTimeout(closeMenu, 220); }
+    [extras, menu].forEach(function (el) {
+      el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') openMenu(); });
+      el.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') closeSoon(); });
+      el.addEventListener('focusin', function () { if (el.matches(':focus-visible') || el === menu) openMenu(); });
+      el.addEventListener('focusout', closeSoon);
+    });
+    extras.addEventListener('click', closeMenu); // a click goes straight to the retry screen
+    menu.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+    nav.addEventListener('scroll', closeMenu, { passive: true });
+
+    // "Floating button, always in the corner": point it out on the phone for three seconds.
+    var corner = document.querySelector('.corner'), glowOff = null;
+    document.getElementById('find-button').addEventListener('click', function () {
+      clearTimeout(glowOff);
+      corner.classList.remove('glow');
+      void corner.offsetWidth; // restart the pulse on a repeat tap
+      corner.classList.add('glow');
+      var r = corner.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > window.innerHeight) corner.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+      glowOff = setTimeout(function () { corner.classList.remove('glow'); }, 3200);
+    });
+
+    // Editions: the first screen cycles through them until you choose one.
+    var order = ['signature', 'pink', 'light', 'dark'];
+    var names = ['Signature', 'Pink Signature', 'Light', 'Dark'];
+    var i = 0, timer = null;
+    var imgs = document.querySelectorAll('#track img');
+    function show(n) {
+      i = (n + 4) % 4;
+      document.getElementById('top').setAttribute('data-edition', order[i]);
+      mark();
+      imgs.forEach(function (m, k) { m.classList.toggle('on', k === i); });
+      document.getElementById('ed-name').textContent = names[i];
+      document.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-pick') === order[i] ? 'true' : 'false');
+      });
+    }
+    var chosen = null;
+    try { chosen = localStorage.getItem('dictationbox-edition'); } catch (e) {}
+    function choose(n) {
+      clearInterval(timer);
+      show(n);
+      chosen = order[i];
+      try { localStorage.setItem('dictationbox-edition', chosen); } catch (e) {}
+    }
+    document.querySelectorAll('[data-pick]').forEach(function (b) {
+      b.addEventListener('click', function () { choose(order.indexOf(b.getAttribute('data-pick'))); });
+    });
+    document.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () { choose(i + Number(b.getAttribute('data-step'))); });
+    });
+    var x = null, screen = document.getElementById('screen');
+    screen.addEventListener('pointerdown', function (e) { x = e.clientX; screen.setPointerCapture(e.pointerId); });
+    screen.addEventListener('pointerup', function (e) {
+      if (x === null) return;
+      var d = e.clientX - x; x = null;
+      if (Math.abs(d) > 30) choose(i + (d < 0 ? 1 : -1));
+    });
+    screen.addEventListener('pointercancel', function () { x = null; });
+    show(Math.max(0, order.indexOf(chosen)));
+    // Colours only change while the first screen is in view, never under someone reading further down.
+    if (!still) timer = setInterval(function () {
+      if (!chosen && document.getElementById('top').getBoundingClientRect().bottom > window.innerHeight * 0.7) show(i + 1);
+    }, 3000);
+  })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+  // Links are worked out from where the page is hosted (https://<user>.github.io/<repo>/),
+  // so nothing needs editing once the repository exists.
+  (function () {
+    var online = /^https?:$/.test(location.protocol);
+    var pageUrl = online ? location.href.split('#')[0] : '';
+    var host = location.hostname;
+    if (!online) {
+      document.getElementById('page-url').textContent = 'The link and QR code appear here once the page is online.';
+      document.getElementById('qr').textContent = 'QR appears online';
+      document.getElementById('copy').style.display = 'none';
+      document.getElementById('qr-download').style.display = 'none';
+      return;
+    }
+    var repoBase = null;
+    if (host.endsWith('github.io')) {
+      var user = host.split('.')[0];
+      var repo = location.pathname.split('/').filter(Boolean)[0] || (user + '.github.io');
+      repoBase = 'https://github.com/' + user + '/' + repo;
+    }
+    if (repoBase) {
+      document.querySelectorAll('[data-download]').forEach(function (a) { a.href = repoBase + '/releases/latest'; });
+      document.getElementById('source-link').href = repoBase;
+      document.getElementById('license-link').href = repoBase + '/blob/main/LICENSE.md';
+    }
+
+    document.getElementById('page-url').textContent = pageUrl;
+    document.getElementById('copy').addEventListener('click', function () {
+      var btn = this;
+      try {
+        navigator.clipboard.writeText(pageUrl).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy link'; }, 1500);
+        });
+      } catch (e) { /* clipboard unavailable: the link is shown above */ }
+    });
+
+    var box = document.getElementById('qr');
+    if (typeof qrcode === 'function') {
+      var qr = qrcode(0, 'M');
+      qr.addData(pageUrl);
+      qr.make();
+      var dataUrl = qr.createDataURL(8, 2);
+      box.innerHTML = '<img alt="QR code linking to this page" src="' + dataUrl + '">';
+      document.getElementById('qr-download').href = dataUrl;
+    } else {
+      box.textContent = 'QR unavailable offline';
+      document.getElementById('qr-download').style.display = 'none';
+    }
+  })();
+</script>
+</body>
+</html>

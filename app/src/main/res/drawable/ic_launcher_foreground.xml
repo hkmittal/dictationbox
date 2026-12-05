@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Ambient radial glow behind microphone -->
+    <path
+        android:fillColor="#3B2667"
+        android:pathData="M54,34 A20,20 0 1,0 54,74 A20,20 0 1,0 54,34 Z" />
+
+    <!-- Minimalist Microphone Capsule (Rounded Pill) -->
+    <path
+        android:fillColor="#A78BFA"
+        android:pathData="M46,40 C46,35.58 49.58,32 54,32 C58.42,32 62,35.58 62,40 L62,54 C62,58.42 58.42,62 54,62 C49.58,62 46,58.42 46,54 Z" />
+
+    <!-- Microphone Acoustic Arc -->
+    <path
+        android:strokeColor="#8B5CF6"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M40,49 C40,61 45,69 54,69 C63,69 68,61 68,49" />
+
+    <!-- Microphone Stem -->
+    <path
+        android:strokeColor="#8B5CF6"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,69 L54,76" />
+
+    <!-- Microphone Base Bar -->
+    <path
+        android:strokeColor="#8B5CF6"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M47,76 L61,76" />
+
+    <!-- Left Soundwave Accent -->
+    <path
+        android:strokeColor="#6366F1"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M33,48 L33,56" />
+
+    <!-- Right Soundwave Accent -->
+    <path
+        android:strokeColor="#6366F1"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M75,48 L75,56" />
+
+</vector>
