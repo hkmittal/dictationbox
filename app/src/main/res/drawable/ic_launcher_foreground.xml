@@ -1,53 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Docked button: the floating mic sliding in from the right edge, with a motion trail. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Ambient radial glow behind microphone -->
+    <!-- Motion trail -->
     <path
-        android:fillColor="#3B2667"
-        android:pathData="M54,34 A20,20 0 1,0 54,74 A20,20 0 1,0 54,34 Z" />
-
-    <!-- Minimalist Microphone Capsule (Rounded Pill) -->
+        android:fillColor="#B9BFA0"
+        android:fillAlpha="0.35"
+        android:pathData="M27.36,54.0 a2.34,2.34 0 1,0 4.68,0 a2.34,2.34 0 1,0 -4.68,0 Z" />
     <path
-        android:fillColor="#A78BFA"
-        android:pathData="M46,40 C46,35.58 49.58,32 54,32 C58.42,32 62,35.58 62,40 L62,54 C62,58.42 58.42,62 54,62 C49.58,62 46,58.42 46,54 Z" />
-
-    <!-- Microphone Acoustic Arc -->
+        android:fillColor="#B9BFA0"
+        android:fillAlpha="0.6"
+        android:pathData="M33.93,54.0 a2.97,2.97 0 1,0 5.94,0 a2.97,2.97 0 1,0 -5.94,0 Z" />
     <path
-        android:strokeColor="#8B5CF6"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M40,49 C40,61 45,69 54,69 C63,69 68,61 68,49" />
+        android:fillColor="#B9BFA0"
+        android:fillAlpha="0.9"
+        android:pathData="M41.22,54.0 a3.78,3.78 0 1,0 7.56,0 a3.78,3.78 0 1,0 -7.56,0 Z" />
 
-    <!-- Microphone Stem -->
+    <!-- Capsule, running off the right edge -->
     <path
-        android:strokeColor="#8B5CF6"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M54,69 L54,76" />
+        android:fillColor="#F1E9DC"
+        android:pathData="M68.4,39.6 H117.0 V68.4 H68.4 a14.4,14.4 0 0,1 0,-28.8 Z" />
 
-    <!-- Microphone Base Bar -->
+    <!-- Dark chip with the mic -->
     <path
-        android:strokeColor="#8B5CF6"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M47,76 L61,76" />
+        android:fillColor="#232C19"
+        android:pathData="M57.150000000000006,54.0 a11.25,11.25 0 1,0 22.5,0 a11.25,11.25 0 1,0 -22.5,0 Z" />
 
-    <!-- Left Soundwave Accent -->
-    <path
-        android:strokeColor="#6366F1"
-        android:strokeWidth="2.5"
-        android:strokeLineCap="round"
-        android:pathData="M33,48 L33,56" />
-
-    <!-- Right Soundwave Accent -->
-    <path
-        android:strokeColor="#6366F1"
-        android:strokeWidth="2.5"
-        android:strokeLineCap="round"
-        android:pathData="M75,48 L75,56" />
-
+    <group android:translateX="68.4" android:translateY="54.0" android:scaleX="0.243" android:scaleY="0.243">
+        <path
+            android:fillColor="#F1E9DC"
+            android:pathData="M-9,-17 A9,9 0 0 1 9,-17 L9,-1 A9,9 0 0 1 -9,-1 Z" />
+        <path
+            android:strokeColor="#F1E9DC"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:pathData="M-18,-4 C-18,12 -9,20 0,20 C9,20 18,12 18,-4 M0,20 L0,30 M-8,30 L8,30" />
+    </group>
 </vector>
